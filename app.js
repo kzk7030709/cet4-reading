@@ -294,7 +294,7 @@
 
   function renderHome() {
     current = null;
-    document.body.classList.remove("in-analysis");
+    document.body.classList.remove("in-analysis", "in-practice");
     document.title = DATA.meta.title + " | " + DATA.meta.subtitle;
 
     var progress = readProgress();
@@ -395,9 +395,9 @@
       '<section class="home-hero" aria-labelledby="homeTitle">' +
       '<p class="eyebrow">CET-4 · Reading Practice</p>' +
       '<h1 id="homeTitle">阅读十题</h1>' +
-      '<p class="lead">十篇大学英语四级仔细阅读真题，每一篇都是一道完整的阅读题：读完原文，完成该篇全部 ' +
+      '<p class="lead">十篇大学英语四级仔细阅读真题，每一篇都是一道完整的阅读题：左栏读原文、右栏完成该篇全部 ' +
       passages[0].questions.length +
-      ' 道小题再提交。解析模式下左栏是带依据标注的完整原文、右栏是答案与逐题解析，原文还可一键切换逐段中英对照。</p>' +
+      ' 道小题再提交。解析模式下左栏是带依据标注的完整原文、右栏展示每道题的题目、完整选项、答案与逐题解析，原文还可一键切换逐段中英对照。</p>' +
       '<div class="hero-meta" aria-label="内容概要">' +
       "<span>" +
       passages.length +
@@ -494,6 +494,7 @@
       renderAnalysisView();
     } else {
       document.body.classList.remove("in-analysis");
+      document.body.classList.add("in-practice");
       document.title = "第 " + pad2(p.index) + " 篇 · " + p.topic + " | 阅读十题";
       window.scrollTo(0, 0);
       renderPracticeView();
@@ -578,21 +579,37 @@
 
     main.innerHTML =
       '<article class="passage-page practice-page">' +
-      '<div class="topbar">' +
+      '<header class="analysis-topbar practice-topbar">' +
+      '<div class="at-left">' +
       '<a class="btn btn-ghost btn-small" href="#/" data-action="exit">← 退出本篇</a>' +
-      '<span class="topbar-title">第 ' +
+      '<span class="at-title">第 ' +
       pad2(p.index) +
       " / " +
       passages.length +
       " 篇 · " +
       esc(p.topic) +
       "</span>" +
+      "</div>" +
+      '<div class="at-right">' +
+      '<span class="meta-pill">' +
+      total +
+      " 道小题</span>" +
       '<span class="chip diff-' +
       p.difficulty +
       '">' +
       esc(p.difficultyLabel) +
       "</span>" +
       "</div>" +
+      "</header>" +
+      '<div class="split practice-split" id="practiceSplit">' +
+      '<section class="pane pane-left practice-pane practice-pane-passage" aria-label="阅读原文">' +
+      '<div class="pane-toolbar pane-toolbar-left">' +
+      '<span class="pane-label">阅读原文</span>' +
+      '<span class="pane-summary">Reading Passage · 全文共 ' +
+      p.paragraphs.length +
+      " 段</span>" +
+      "</div>" +
+      '<div class="pane-scroll" id="practiceLeftScroll">' +
       '<header class="p-head">' +
       '<p class="eyebrow">' +
       esc(p.source) +
@@ -628,21 +645,36 @@
       "</h2>" +
       '<p class="passage-hint">原文各段已按顺序编号 1–' +
       p.paragraphs.length +
-      "。请先通读全文，再完成下方全部 " +
+      "。请先通读左侧全文，再在右栏完成全部 " +
       total +
       " 道小题；提交后才会显示批阅、解析与原文标注。</p>" +
       '<div class="passage-body" id="practicePassageBody">' +
       renderPlainPassage(p) +
       "</div>" +
       "</section>" +
+      "</div>" +
+      "</section>" +
+      '<section class="pane pane-right practice-pane practice-pane-quiz" aria-label="题目与作答">' +
+      '<div class="pane-toolbar pane-toolbar-right">' +
+      '<span class="pane-label">题目</span>' +
+      '<span class="pane-summary">共 ' +
+      total +
+      " 小题 · 全部作答后提交</span>" +
+      "</div>" +
+      '<div class="pane-scroll" id="practiceRightScroll">' +
       '<section class="quiz-list" id="quizList" aria-label="本篇题目">' +
       '<div class="quiz-list-head"><h2>Questions · 共 ' +
       total +
       " 小题</h2>" +
-      '<p class="quiz-list-tip">全部作答后点击页面底部的「提交答案」，即可查看批阅结果并进入双栏解析模式。</p>' +
+      '<p class="quiz-list-tip">请完成右栏全部 ' +
+      total +
+      " 道小题，再点击下方「提交答案」，即可查看批阅结果并进入双栏解析模式。</p>" +
       "</div>" +
       qblocks +
       "</section>" +
+      '<div class="bottom-exit"><a class="btn btn-ghost btn-small" href="#/" data-action="exit">← 退出本篇，返回题目列表</a></div>' +
+      "</div>" +
+      '<div class="submit-dock" id="submitDock">' +
       '<p class="form-hint" id="submitHint" role="alert" hidden></p>' +
       '<div class="submit-bar" id="submitBar">' +
       '<div class="submit-progress">已作答 <b id="answeredCount">' +
@@ -652,7 +684,9 @@
       ' <span id="unansweredNote" class="unanswered-note"></span></div>' +
       '<button type="button" class="btn btn-primary btn-lg" data-action="submit-passage">提交答案，查看批阅与解析</button>' +
       "</div>" +
-      '<div class="bottom-exit"><a class="btn btn-ghost btn-small" href="#/" data-action="exit">← 退出本篇，返回题目列表</a></div>' +
+      "</div>" +
+      "</section>" +
+      "</div>" +
       "</article>";
 
     updateSubmitBar();
@@ -716,6 +750,7 @@
     current.activeQno = firstWrong ? String(firstWrong.qno) : null;
     persistCurrent();
 
+    document.body.classList.remove("in-practice");
     document.body.classList.add("in-analysis");
     document.title = "解析 · " + p.topic + " | 阅读十题";
     window.scrollTo(0, 0);
@@ -861,6 +896,62 @@
     );
   }
 
+  /**
+   * Full question paper shown on every analysis card: stem + all four options.
+   * Correct option and the user's own choice are highlighted.
+   */
+  function buildAnalysisQuestion(q) {
+    var key = String(q.qno);
+    var selected = current.selected[key];
+    var optionsHTML = q.options
+      .map(function (opt) {
+        var ok = opt.key === q.answer;
+        var picked = selected === opt.key;
+        var cls =
+          "aq-opt" +
+          (ok ? " is-correct" : "") +
+          (picked && !ok ? " is-wrong" : "") +
+          (picked ? " is-picked" : "");
+        var tags = "";
+        if (ok) tags += '<span class="aq-opt-tag is-correct">正确答案</span>';
+        if (picked) {
+          tags +=
+            '<span class="aq-opt-tag ' +
+            (ok ? "is-picked" : "is-wrong") +
+            '">你的选择</span>';
+        }
+        return (
+          '<li class="' +
+          cls +
+          '">' +
+          '<span class="aq-opt-key">' +
+          esc(opt.key) +
+          "</span>" +
+          '<span class="aq-opt-text" lang="en">' +
+          esc(opt.text) +
+          "</span>" +
+          (tags ? '<span class="aq-opt-tags">' + tags + "</span>" : "") +
+          "</li>"
+        );
+      })
+      .join("");
+
+    return (
+      '<div class="aq-question">' +
+      '<p class="aq-stem" lang="en"><span class="aq-stem-no">' +
+      key +
+      ".</span> " +
+      esc(q.stem) +
+      "</p>" +
+      '<ul class="aq-options" aria-label="第 ' +
+      key +
+      ' 题的完整选项">' +
+      optionsHTML +
+      "</ul>" +
+      "</div>"
+    );
+  }
+
   function buildAnalysisCard(q, qi) {
     var key = String(q.qno);
     var selected = current.selected[key];
@@ -923,6 +1014,7 @@
       (open ? "▴" : "▾") +
       "</span>" +
       "</button>" +
+      buildAnalysisQuestion(q) +
       '<div class="aq-body" id="aq-body-' +
       key +
       '"' +
